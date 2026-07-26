@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<title>Video Text Animator - Step 12 (Fonts + Color + Trim)</title>
+<link rel="stylesheet" href="style.css">
+<!-- Free Naskh-style Arabic/Urdu fonts (Google Fonts - free aur legal use ke liye) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Noto+Naskh+Arabic&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="app">
+    <h1>Full Video Editor</h1>
+
+    <div class="frame-wrapper" id="frameWrapper">
+      <div class="preview-box" id="previewBox">
+        <img id="bgImage" class="bg-media" style="display:none;">
+        <video id="bgVideo" class="bg-media" style="display:none;" muted loop playsinline></video>
+        <!-- Ye text container ab DRAG hoti hai seedha screen par -->
+        <div class="text-container" id="textContainer"></div>
+      </div>
+    </div>
+
+    <!-- ===== CLIP SETTINGS PANEL (jab koi clip select ho) ===== -->
+    <div class="clip-settings" id="clipSettings" style="display:none;">
+      <div class="clip-settings-header">
+        <span id="clipSettingsName">File</span>
+        <div>
+          <button id="clipDeleteBtn" class="clip-delete-btn">🗑 Hataayein</button>
+          <button id="clipCloseBtn" class="clip-close-btn">✖ Band Karein</button>
+        </div>
+      </div>
+      <label>Volume: <span id="clipVolumeValue">100%</span></label>
+      <input type="range" id="clipVolumeSlider" min="0" max="100" value="100">
+      <label>Playback Speed: <span id="clipSpeedValue">1.0x</span></label>
+      <input type="range" id="clipSpeedSlider" min="25" max="200" value="100">
+
+      <!-- ===== NAYA: TRIM (Kahan Se Shuru Karein) ===== -->
+      <label>Trim Start - Kahan Se Shuru Karein: <span id="clipTrimValue">0.0s</span></label>
+      <input type="range" id="clipTrimSlider" min="0" max="10" step="0.1" value="0">
+
+      <label>Trim End - Kahan Tak Chalayein: <span id="clipTrimEndValue">10.0s</span></label>
+      <input type="range" id="clipTrimEndSlider" min="0" max="10" step="0.1" value="10">
+    </div>
+
+    <div class="timeline-section">
+      <h3>Timeline (Blocks Drag/Resize Karein, Click Karke Select Karein)</h3>
+
+      <div class="timeline-buttons">
+        <button id="addVideoClipBtn" class="add-clip-btn video-add">🎬 + Video Clip Add Karein</button>
+        <button id="addAudioClipBtn" class="add-clip-btn audio-add">🎵 + Audio Clip Add Karein</button>
+      </div>
+      <input type="file" id="videoClipInput" style="display:none;">
+      <input type="file" id="audioClipInput" style="display:none;">
+
+      <div class="timeline">
+        <div class="track-labels">
+          <div class="label-cell ruler-label-space"></div>
+          <div class="label-cell">🎬 Video</div>
+          <div class="label-cell">🎵 Audio</div>
+          <div class="label-cell">🔤 Text</div>
+        </div>
+
+        <div class="lanes-wrapper" id="lanesWrapper">
+          <div class="ruler" id="ruler"></div>
+          <div class="track-lane" id="videoLane"></div>
+          <div class="track-lane" id="audioLane"></div>
+          <div class="track-lane">
+            <div class="clip clip-text" id="textClip">Caption</div>
+          </div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+      </div>
+
+      <button id="previewBtn" class="preview-btn">▶ Poori Video Preview Chalayein</button>
+      <p class="timeline-hint">Caption ko seedha screen (upar preview) par pakar ke upar-neeche drag karein — jahan chahen wahan rakh dein.</p>
+
+      <!-- ===== NAYA: EXPORT / DOWNLOAD ===== -->
+      <button id="exportBtn" class="export-btn">⬇ Final Video Banayein Aur Download Karein</button>
+      <p id="exportStatus" class="export-status"></p>
+      <a id="downloadLink" class="download-link" style="display:none;" download="meri-video.webm">⬇ Video Download Karein</a>
+    </div>
+
+    <div class="controls">
+
+      <label for="frameSize">Frame / Aspect Ratio Chunein:</label>
+      <select id="frameSize">
+        <option value="9-16">9:16 (Reels / TikTok / Shorts - Vertical)</option>
+        <option value="16-9">16:9 (YouTube / Normal - Horizontal)</option>
+        <option value="1-1">1:1 (Square - Instagram Post)</option>
+        <option value="4-5">4:5 (Instagram Portrait)</option>
+      </select>
+
+      <label for="bgImageUpload">Static Background Image (Optional - Neeche Ki Layer):</label>
+      <input type="file" id="bgImageUpload">
+
+      <label for="userText">Manual Text (agar Auto-Caption na banayein to ye use hoga):</label>
+      <textarea id="userText" rows="2">Ye Hamari Video App Hai</textarea>
+
+      <label for="animationType">Animation Type:</label>
+      <select id="animationType">
+        <option value="right-in">Right Se Aana (word by word)</option>
+        <option value="bottom-up">Neeche Se Upar (word by word)</option>
+      </select>
+
+      <!-- ===== NAYA: FONT SELECTION ===== -->
+      <label for="fontSelect">Caption Font:</label>
+      <select id="fontSelect">
+        <option value="Arial, sans-serif">Default (Arial)</option>
+        <option value="'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', serif">Jameel Noori Nastaleeq (neeche note dekhein)</option>
+        <option value="'Noto Nastaliq Urdu', serif">Noto Nastaliq Urdu (Free - turant kaam karega)</option>
+        <option value="'Noto Naskh Arabic', serif">Naskh Arabic (Noto Naskh)</option>
+        <option value="'Amiri', serif">Amiri (Naskh Style)</option>
+      </select>
+      <p class="font-note">⚠️ Jameel Noori Nastaleeq copyrighted/proprietary font hai, ye khud add karni parti hai (neeche instructions dekhein). Baaki 3 fonts turant kaam karengi.</p>
+
+      <!-- ===== NAYA: TEXT COLOR + SHADOW ===== -->
+      <label for="textColorPicker">Caption Ka Rang:</label>
+      <input type="color" id="textColorPicker" value="#ffffff">
+
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+        <input type="checkbox" id="shadowToggle" checked style="width:auto;">
+        Text Ke Peeche Shadow Lagayein
+      </label>
+
+      <label for="shadowColorPicker">Shadow Ka Rang:</label>
+      <input type="color" id="shadowColorPicker" value="#000000">
+
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+        <input type="checkbox" id="boldToggle" checked style="width:auto;">
+        Bold (Mota Text)
+      </label>
+
+      <button id="playBtn">▶ Sirf Text Animation Preview</button>
+
+      <hr class="divider">
+
+      <label>Awaaz Record Karein (Timeline Mein Naya Audio Clip Ban Jayega):</label>
+      <div class="voice-controls">
+        <button id="recordBtn" class="record-btn">🎙 Record Shuru Karein</button>
+        <button id="stopBtn" class="stop-btn" disabled>⏹ Record Rokein</button>
+        <span id="recordStatus">Ready</span>
+      </div>
+
+      <hr class="divider">
+
+      <label>🤖 Auto-Caption (Sabse Pehli Audio Clip Se Banega):</label>
+
+      <label for="captionLanguage" style="margin-top:10px;">Awaaz Ki Zabaan:</label>
+      <select id="captionLanguage">
+        <option value="auto">Auto-Detect (AI khud pehchan le)</option>
+        <option value="arabic">Arabic (Quran Tilawat Waghera)</option>
+        <option value="urdu">Urdu</option>
+        <option value="english">English</option>
+      </select>
+
+      <label for="captionQuality" style="margin-top:10px;">Caption Quality:</label>
+      <select id="captionQuality">
+        <option value="Xenova/whisper-tiny">Tez (Tiny) - Kam Accurate</option>
+        <option value="Xenova/whisper-base">Darmyana (Base)</option>
+        <option value="Xenova/whisper-small" selected>Behtareen (Small) - Sabse Accurate</option>
+      </select>
+
+      <div class="caption-controls">
+        <button id="captionBtn" class="caption-btn">🔠 Auto-Caption Generate Karein</button>
+        <button id="clearCaptionBtn" class="clear-caption-btn">🗑 Clear</button>
+      </div>
+      <p id="captionStatus" class="caption-status">Ready</p>
+
+      <!-- ===== NAYA: CAPTION CORRECTION (editable) ===== -->
+      <div id="captionEditList" class="caption-edit-list"></div>
+      <button id="saveCorrectionsBtn" class="save-corrections-btn" style="display:none;">✅ Corrections Save Karein</button>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.27/interact.min.js"></script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
